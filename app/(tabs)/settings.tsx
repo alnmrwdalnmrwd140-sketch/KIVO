@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, ActivityIndicator, StyleSheet, Text, View, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -8,7 +8,7 @@ const items:[keyof typeof Ionicons.glyphMap,string,string][]=[["person-circle-ou
 export default function SettingsScreen(){
  const [busy,setBusy]=useState(false);
  const [email,setEmail]=useState<string|null>(null);
- useState(()=>{ if(isSupabaseConfigured) supabase.auth.getUser().then(({data})=>setEmail(data.user?.email??null)); });
+ useEffect(()=>{ if(isSupabaseConfigured) supabase.auth.getUser().then(({data})=>setEmail(data.user?.email??null)); },[]);
  const logout=async()=>{setBusy(true);const {error}=await supabase.auth.signOut();setBusy(false);if(error)Alert.alert("تعذر تسجيل الخروج",error.message);else router.replace("/auth");};
  return <View style={s.page}><Text style={s.kicker}>تحكّم بمساحتك</Text><Text style={s.title}>الإعدادات</Text>
  <Pressable onPress={()=>router.push("/auth")} style={s.account}><View style={s.avatar}><Ionicons name="person" size={24} color="#5B5CE2"/></View><View style={{flex:1}}><Text style={s.name}>الحساب وتسجيل الدخول</Text><Text style={s.email}>{email??(isSupabaseConfigured?"إدارة حسابك":"لم يتم ربط الحساب بعد")}</Text></View><Ionicons name="chevron-back" size={18} color="#8B93A7"/></Pressable>
