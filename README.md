@@ -10,6 +10,7 @@ KIVO is an Arabic-first personal operating system for life and business, beginni
 - Android application identifier: `com.kivo.app`
 - Arabic-first dashboard and five-tab navigation
 - Supabase email/password authentication, persisted sessions, and protected navigation
+- Google OAuth sign-in through Supabase Auth with a native Android deep-link return (`kivo://google-auth`)
 - Tasks: cloud loading, creation, completion updates, and deletion
 - Projects: cloud loading, creation with optional description, and deletion
 - Finance: cloud income/expense records with create, edit, delete, and per-currency summaries
@@ -17,6 +18,18 @@ KIVO is an Arabic-first personal operating system for life and business, beginni
 - Row Level Security enabled on all four public tables
 - Public Supabase URL and publishable key are configured as client-side defaults in `lib/supabase.ts`; optional Expo public environment variables can override them
 - SecureStore is used for persisted authentication sessions
+
+## Google OAuth setup required
+
+The app-side Google sign-in flow is implemented, but Google sign-in will not work until the provider is enabled in the Supabase Dashboard:
+
+1. In Supabase, open **Authentication → Sign In / Providers → Google** and enable Google.
+2. Create a Google OAuth **Web application** client in Google Auth Platform.
+3. Add the Supabase project's Auth callback URL shown in the Google provider settings to Google's **Authorized redirect URIs**.
+4. Paste the Google Client ID and Client Secret into the Supabase Google provider settings and save.
+5. In Supabase **Authentication → URL Configuration → Redirect URLs**, add exactly `kivo://google-auth`.
+
+Do not put the Google Client Secret in this repository or in the mobile app. Supabase holds it server-side.
 
 ## Supabase configuration and security
 
@@ -38,16 +51,15 @@ npm install
 npx expo start
 ```
 
-A GitHub Actions workflow now runs the TypeScript check on pushes and pull requests. A successful run has not yet been confirmed.
-
-Preview and production Android build profiles are defined in `eas.json`. A standalone APK/AAB still requires an authenticated EAS build, installation, and device testing.
+A GitHub Actions workflow runs the TypeScript check on pushes and pull requests. Android preview builds are produced through EAS.
 
 ## Known limitations / next work
 
+- Google OAuth requires the one-time Google Cloud and Supabase provider configuration described above.
 - Existing task and project records from the earlier AsyncStorage prototype are not automatically migrated; cloud screens currently read the signed-in user's Supabase records.
 - Offline write queue and conflict handling are not implemented.
 - Email confirmation behavior depends on the Supabase Auth settings.
-- No successful automated typecheck, end-to-end test, or Android device test has yet been confirmed.
+- A successful OAuth login and device-level Android test must be confirmed after provider configuration.
 - AI assistant, permissions, bilingual UI, and production release pipeline remain future work.
 
 ## Product principles
