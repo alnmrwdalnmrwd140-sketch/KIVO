@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -8,15 +8,16 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     if (!isSupabaseConfigured) {
-      Alert.alert("الإعداد غير مكتمل", "يلزم ربط مشروع Supabase النشط وإضافة عنوانه ومفتاحه العام قبل تفعيل الحسابات.");
+      Alert.alert("الإعداد غير مكتمل", "تعذر الاتصال بخدمة الحسابات. تحقق من إعدادات التطبيق.");
       return;
     }
-    if (!email.trim() || password.length < 8) {
-      Alert.alert("تحقق من البيانات", "أدخل بريدك الإلكتروني وكلمة مرور من 8 أحرف على الأقل.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || password.length < 8) {
+      Alert.alert("تحقق من البيانات", "أدخل بريداً إلكترونياً صحيحاً وكلمة مرور من 8 أحرف على الأقل.");
       return;
     }
     setBusy(true);
@@ -26,7 +27,7 @@ export default function AuthScreen() {
         : await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (result.error) throw result.error;
       if (mode === "signup" && !result.data.session) {
-        Alert.alert("تحقق من بريدك", "أرسلنا رسالة تأكيد إذا كان تأكيد البريد مفعّلاً في إعدادات المشروع.");
+        Alert.alert("تحقق من بريدك", "أرسلنا رسالة تأكيد إذا كان تأكيد البريد مفعّلاً. أكمل التأكيد ثم سجّل الدخول.");
       } else {
         router.replace("/(tabs)");
       }
@@ -39,28 +40,37 @@ export default function AuthScreen() {
 
   return (
     <KeyboardAvoidingView style={s.page} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <View style={s.content}>
-        <View style={s.logo}><Text style={s.logoText}>KIVO<Text style={{color:"#A6A7FF"}}>.</Text></Text></View>
-        <Text style={s.kicker}>مساحتك الشخصية الآمنة</Text>
-        <Text style={s.title}>{mode === "signup" ? "أنشئ حسابك" : "مرحباً بعودتك"}</Text>
-        <Text style={s.subtitle}>حساب واحد لتنظيم مهامك ومشاريعك ومساحتك الرقمية.</Text>
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+        <View style={s.topLine}><View style={s.securePill}><View style={s.secureDot}/><Text style={s.secureText}>مساحة خاصة وآمنة</Text><Ionicons name="shield-checkmark-outline" size={14} color="#9C9BFF"/></View></View>
+        <View style={s.brandArea}>
+          <View style={s.logoMark}><Ionicons name="aperture" size={31} color="#C6C4FF"/></View>
+          <Text style={s.logoText}>KIVO<Text style={{color:"#8C87FF"}}>.</Text></Text>
+          <Text style={s.tagline}>ONE APP. YOUR ENTIRE LIFE.</Text>
+        </View>
+        <View style={s.intro}>
+          <Text style={s.kicker}>{mode === "signup" ? "ابدأ مساحتك الجديدة" : "سعداء بعودتك"}</Text>
+          <Text style={s.title}>{mode === "signup" ? "كل يوم يبدأ من هنا." : "تابع من حيث توقفت."}</Text>
+          <Text style={s.subtitle}>مهامك، مشاريعك، وأموالك. منظمة في مكان واحد، وتحت سيطرتك.</Text>
+        </View>
         <View style={s.form}>
           <Text style={s.label}>البريد الإلكتروني</Text>
-          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="name@example.com" placeholderTextColor="#9AA2B2" style={s.input}/>
+          <View style={s.inputWrap}><Ionicons name="mail-outline" size={18} color="#8C94A8"/><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="name@example.com" placeholderTextColor="#A4AABB" style={s.input}/></View>
           <Text style={s.label}>كلمة المرور</Text>
-          <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="8 أحرف على الأقل" placeholderTextColor="#9AA2B2" style={s.input}/>
-          <Pressable disabled={busy} onPress={submit} style={[s.primary,busy&&{opacity:0.6}]}>
-            {busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>{mode === "signup" ? "إنشاء الحساب" : "تسجيل الدخول"}</Text>}
-          </Pressable>
-          <Pressable onPress={()=>setMode(mode === "signup" ? "signin" : "signup")} style={s.switch}>
-            <Text style={s.switchText}>{mode === "signup" ? "لديك حساب بالفعل؟ تسجيل الدخول" : "ليس لديك حساب؟ أنشئ حساباً"}</Text>
-          </Pressable>
+          <View style={s.inputWrap}><Pressable onPress={()=>setShowPassword(v=>!v)} hitSlop={8}><Ionicons name={showPassword?"eye-off-outline":"eye-outline"} size={19} color="#8C94A8"/></Pressable><TextInput value={password} onChangeText={setPassword} secureTextEntry={!showPassword} placeholder="8 أحرف على الأقل" placeholderTextColor="#A4AABB" style={s.input}/><Ionicons name="lock-closed-outline" size={18} color="#8C94A8"/></View>
+          <Pressable disabled={busy} onPress={submit} style={({pressed})=>[s.primary,(busy||pressed)&&s.primaryDim]}>{busy?<ActivityIndicator color="#FFF"/>:<><Text style={s.primaryText}>{mode === "signup" ? "إنشاء حساب KIVO" : "تسجيل الدخول"}</Text><Ionicons name="arrow-back" size={18} color="#FFF"/></>}</Pressable>
+          <Pressable onPress={()=>setMode(mode === "signup" ? "signin" : "signup")} style={s.switch}><Text style={s.switchText}>{mode === "signup" ? "لديك حساب بالفعل؟" : "مستخدم جديد؟"} <Text style={s.switchStrong}>{mode === "signup" ? "سجّل الدخول" : "أنشئ حساباً"}</Text></Text></Pressable>
         </View>
-        <View style={s.privacy}><Ionicons name="shield-checkmark-outline" size={17} color="#159A83"/><Text style={s.privacyText}>لا نطلب بيانات مصرفية لإنشاء الحساب.</Text></View>
-      </View>
+        <View style={s.bottom}><Ionicons name="lock-closed" size={13} color="#159A83"/><Text style={s.bottomText}>لا نطلب بيانات مصرفية لإنشاء الحساب. بياناتك محمية بصلاحيات خاصة بحسابك.</Text></View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 const s=StyleSheet.create({
- page:{flex:1,backgroundColor:"#F5F7FB",justifyContent:"center"},content:{padding:24},logo:{alignItems:"center",marginBottom:28},logoText:{fontSize:39,fontWeight:"900",color:"#172033",letterSpacing:1},kicker:{fontSize:12,color:"#5B5CE2",textAlign:"center"},title:{fontSize:29,fontWeight:"900",color:"#172033",textAlign:"center",marginTop:9},subtitle:{fontSize:13,color:"#778198",textAlign:"center",lineHeight:22,marginTop:9},form:{backgroundColor:"#FFF",borderRadius:22,padding:19,marginTop:27,borderWidth:1,borderColor:"#E9ECF3"},label:{fontSize:12,fontWeight:"700",color:"#344054",textAlign:"right",marginBottom:8,marginTop:8},input:{height:49,borderWidth:1,borderColor:"#E8EBF2",borderRadius:12,paddingHorizontal:13,color:"#172033",textAlign:"right",marginBottom:10},primary:{height:50,backgroundColor:"#5B5CE2",borderRadius:13,alignItems:"center",justifyContent:"center",marginTop:12},primaryText:{color:"#FFF",fontSize:14,fontWeight:"800"},switch:{padding:14,alignItems:"center"},switchText:{fontSize:12,color:"#5B5CE2",fontWeight:"700"},privacy:{flexDirection:"row",justifyContent:"center",alignItems:"center",gap:7,marginTop:18},privacyText:{fontSize:11,color:"#778198"}
+ page:{flex:1,backgroundColor:"#F6F7FB"},scroll:{flexGrow:1,paddingHorizontal:23,paddingTop:23,paddingBottom:30},
+ topLine:{alignItems:"flex-end"},securePill:{flexDirection:"row",alignItems:"center",gap:6,backgroundColor:"#E9F6F1",paddingHorizontal:11,paddingVertical:7,borderRadius:20},secureDot:{width:6,height:6,borderRadius:3,backgroundColor:"#159A83"},secureText:{fontSize:10,color:"#367765",fontWeight:"700"},
+ brandArea:{alignItems:"center",marginTop:24,marginBottom:29},logoMark:{width:62,height:62,borderRadius:21,backgroundColor:"#1A1E3A",alignItems:"center",justifyContent:"center",marginBottom:9},logoText:{fontSize:36,fontWeight:"900",color:"#172033",letterSpacing:1},tagline:{fontSize:9,color:"#929AAF",letterSpacing:2,marginTop:1},
+ intro:{alignItems:"flex-end"},kicker:{fontSize:11,color:"#625CF6",fontWeight:"800"},title:{fontSize:26,fontWeight:"900",color:"#172033",textAlign:"right",marginTop:7},subtitle:{fontSize:12,color:"#78839A",textAlign:"right",lineHeight:20,marginTop:7},
+ form:{backgroundColor:"#FFF",borderRadius:22,padding:18,marginTop:22,borderWidth:1,borderColor:"#E9ECF3",shadowColor:"#1D2440",shadowOpacity:.04,shadowRadius:15,shadowOffset:{width:0,height:7},elevation:2},label:{fontSize:11,fontWeight:"800",color:"#344054",textAlign:"right",marginBottom:8,marginTop:7},inputWrap:{height:50,borderWidth:1,borderColor:"#E8EBF2",borderRadius:13,paddingHorizontal:13,flexDirection:"row",alignItems:"center",gap:10,marginBottom:10,backgroundColor:"#FBFCFE"},input:{flex:1,color:"#172033",fontSize:13,textAlign:"right"},
+ primary:{height:51,backgroundColor:"#625CF6",borderRadius:14,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:10,marginTop:13},primaryDim:{opacity:.72},primaryText:{color:"#FFF",fontSize:13,fontWeight:"900"},switch:{padding:15,alignItems:"center"},switchText:{fontSize:11,color:"#78839A"},switchStrong:{color:"#625CF6",fontWeight:"900"},
+ bottom:{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7,marginTop:18},bottomText:{fontSize:10,color:"#78839A",textAlign:"center",flexShrink:1,lineHeight:17}
 });
