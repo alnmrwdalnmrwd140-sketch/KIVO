@@ -9,27 +9,27 @@ KIVO is an Arabic-first personal operating system for life and business, beginni
 - Expo + React Native + TypeScript
 - Android application identifier: `com.kivo.app`
 - Arabic-first dashboard and five-tab navigation
-- Task and project screens with local-device persistence
-- Supabase project with profiles, tasks, projects, and finance tables
+- Supabase email/password authentication, persisted sessions, and protected navigation
+- Tasks: cloud loading, creation, completion updates, and deletion
+- Projects: cloud loading, creation with optional description, and deletion
+- Finance: cloud income/expense records with create, edit, delete, and per-currency summaries
+- Supabase tables: profiles, tasks, projects, and finance_entries
 - Row Level Security enabled on all four public tables
-- Supabase email/password sign-up and sign-in screen
-- Session restoration and protected navigation when Supabase environment variables are configured
-- Sign-out action in Settings
+- Public Supabase URL and publishable key are configured as client-side defaults in `lib/supabase.ts`; optional Expo public environment variables can override them
+- SecureStore is used for persisted authentication sessions
 
-## Supabase environment
+## Supabase configuration and security
 
-Create a local `.env` file from `.env.example` and set:
+The mobile client uses the Supabase project URL and **publishable** key. These are client-side credentials; Row Level Security is responsible for restricting each user's rows. Never put a `service_role` or secret key in the mobile app or commit secrets to Git.
+
+Optional EAS environment variables:
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ```
 
-Use the Supabase **publishable** key only. Never put a `service_role` or secret key in the mobile app or commit secrets to Git.
-
-For the KIVO Supabase project, the project URL is available in the Supabase dashboard. Configure the same two variables in the EAS build environment before creating a standalone build. Restart Expo after changing environment variables.
-
-If these variables are absent, the app keeps its local-first prototype behavior and does not enforce sign-in.
+All database screens request the authenticated user and rely on the database's RLS policies. Finance records are manual entries only; no bank account or payment provider is connected.
 
 ## Run locally
 
@@ -38,15 +38,17 @@ npm install
 npx expo start
 ```
 
-Preview with Expo Go during development. A standalone Android APK/AAB still needs EAS configuration, a build, installation, and device testing.
+A GitHub Actions workflow now runs the TypeScript check on pushes and pull requests. A successful run has not yet been confirmed.
+
+Preview and production Android build profiles are defined in `eas.json`. A standalone APK/AAB still requires an authenticated EAS build, installation, and device testing.
 
 ## Known limitations / next work
 
-- Task and project screens currently persist on the device; cloud synchronization is not yet implemented.
-- Finance screen is still a placeholder; finance entry CRUD and summaries are not yet implemented.
+- Existing task and project records from the earlier AsyncStorage prototype are not automatically migrated; cloud screens currently read the signed-in user's Supabase records.
+- Offline write queue and conflict handling are not implemented.
 - Email confirmation behavior depends on the Supabase Auth settings.
-- No end-to-end test or Android device test has been completed yet.
-- AI assistant, permissions, bilingual UI, automated tests, and release pipeline remain future work.
+- No successful automated typecheck, end-to-end test, or Android device test has yet been confirmed.
+- AI assistant, permissions, bilingual UI, and production release pipeline remain future work.
 
 ## Product principles
 
