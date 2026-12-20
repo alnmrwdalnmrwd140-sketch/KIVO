@@ -9,14 +9,19 @@ const SecureStoreAdapter = {
   removeItem: (key: string) => SecureStore.deleteItemAsync(key),
 };
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? "";
-const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+// These are Supabase client credentials intended for public mobile apps.
+// Row Level Security protects user data; never put a service_role/secret key here.
+const supabaseUrl =
+  process.env.EXPO_PUBLIC_SUPABASE_URL ?? "https://hsycntyskhisksbdhzau.supabase.co";
+const supabasePublishableKey =
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+  "sb_publishable_iBD1gTMboNViN40HMeL3Hw_VkVgRLO2";
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey);
 
 export const supabase = createClient<Database>(
-  supabaseUrl || "https://placeholder.supabase.co",
-  supabasePublishableKey || "placeholder-key",
+  supabaseUrl,
+  supabasePublishableKey,
   {
     auth: {
       storage: SecureStoreAdapter,
