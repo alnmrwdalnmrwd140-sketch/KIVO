@@ -1,4 +1,4 @@
-name: KIVO TypeScript check
+name: KIVO validation
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  typecheck:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -16,7 +16,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - name: Install dependencies
         run: npm install
+      - name: Check Expo project compatibility
+        run: npx expo-doctor
       - name: Run TypeScript checks
         run: npm run typecheck
