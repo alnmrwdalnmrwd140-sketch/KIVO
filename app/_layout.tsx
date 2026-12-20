@@ -8,6 +8,7 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "#F5F7FB" } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="auth" />
       </Stack>
     </SafeAreaProvider>
   );
